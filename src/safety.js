@@ -1,4 +1,6 @@
 import dns from 'node:dns/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import chalk from 'chalk';
 
 export async function ensureOnline(host = 'github.com') {
@@ -37,6 +39,16 @@ export async function handleConflict(git, err, remote, branch) {
     }
   }
   throw err;
+}
+
+export async function excludeStateFile(targetDir) {
+  const gitignorePath = path.join(targetDir, '.gitignore');
+  const entry = '.ghostcommit-state.json';
+  let content = '';
+  try { content = await readFile(gitignorePath, 'utf8'); } catch { /* no .gitignore yet */ }
+  if (content.includes(entry)) return;
+  const updated = content ? `${content.trimEnd()}\n${entry}\n` : `${entry}\n`;
+  await writeFile(gitignorePath, updated);
 }
 
 export async function preflightRepo(git) {
